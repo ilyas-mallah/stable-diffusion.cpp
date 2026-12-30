@@ -568,11 +568,12 @@ struct LLMEmbedder : public Conditioner {
                                                              prompt_template_encode_start_idx,
                                                              hidden_states.shape()[1]);
         if (zero_pad_len > 0) {
-            auto pad_shape    = new_hidden_states.shape();
-            pad_shape[1]      = zero_pad_len;
-            new_hidden_states = sd::ops::concat(new_hidden_states,
-                                                sd::Tensor<float>::zeros(std::move(pad_shape)),
-                                                1);
+            auto pad_shape = new_hidden_states.shape();
+            pad_shape[1]   = zero_pad_len;
+            auto padding   = sd::Tensor<float>::zeros(std::move(pad_shape));
+            // FLUX.2 dev was trained with the padding before the text.
+            new_hidden_states = version == VERSION_FLUX2 ? sd::ops::concat(padding, new_hidden_states, 1)
+                                                         : sd::ops::concat(new_hidden_states, padding, 1);
         }
 
         if (output_mask != nullptr) {
