@@ -1764,6 +1764,12 @@ static std::string convert_tiny_flux2_tae_name(const std::string& name) {
     return prefix + "layers." + std::to_string(is_decoder ? index - 1 : index) + rest.substr(dot);
 }
 
+// Diffusers stores scale before shift in this layer, the original layout shift before scale.
+bool has_swapped_halves(const std::string& source_name, const std::string& name) {
+    return contains(source_name, "norm_out.linear.") &&
+           (ends_with(name, "final_layer.adaLN_modulation.1.weight") || ends_with(name, "final_layer.adaLN_modulation.1.bias"));
+}
+
 std::string convert_tensor_name(std::string name, SDVersion version) {
     if (version == VERSION_ESRGAN) {
         return convert_esrgan_tensor_name(std::move(name));

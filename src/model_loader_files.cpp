@@ -92,9 +92,22 @@ void ModelLoader::rebuild_catalog() {
         for (const auto& file : files_) {
             if (file.scope != FileScope::Catalog)
                 continue;
-            for (auto& entry : prefixed_tensors(file.tensors, file.prefix)) {
-                TensorStorage tensor            = std::move(entry.second);
-                tensor.name                     = convert_tensor_name(tensor.name, version);
+            auto sources = prefixed_tensors(file.tensors, file.prefix);
+            for (auto& entry : sources) {
+                TensorStorage tensor = std::move(entry.second);
+                tensor.name          = convert_tensor_name(tensor.name, version);
+                if (has_swapped_halves(entry.first, tensor.name)) {
+                    // Some files also hold the tensor under its original name, which needs no change.
+                    const std::string diffusers_name = "norm_out.linear.";
+                    std::string original_name        = entry.first;
+                    original_name.replace(original_name.find(diffusers_name), diffusers_name.size(), "final_layer.adaLN_modulation.1.");
+                    if (sources.count(original_name))
+                        continue;
+                    auto halves = tensor.chunk(2);
+                    halves[0].name += ".1";
+                    tensor_storage_map[halves[0].name] = halves[0];
+                    tensor                             = halves[1];
+                }
                 tensor_storage_map[tensor.name] = std::move(tensor);
             }
         }

@@ -558,6 +558,14 @@ static bool convert_model_in_memory(ModelLoader& model_loader,
         // destroyed (freeing those buffers) before the tensor context is freed below.
         ModelManager manager;
         if (load_model_into_memory(model_loader, loras, lora_count, n_threads, manager, cpu.get(), ctx, mem, all_tensors, type, type_rules)) {
+            for (const auto& [name, tensor] : mem) {
+                // Loaded in the original order, but written under Diffusers' name.
+                if (!convert_name && has_swapped_halves(name, convert_tensor_name(name, model_loader.get_sd_version()))) {
+                    auto* data        = static_cast<uint8_t*>(tensor->data);
+                    const size_t half = ggml_nbytes(tensor) / 2;
+                    std::swap_ranges(data, data + half, data + half);
+                }
+            }
             success = export_loaded_model(model_loader, output_path, output_type, tensor_type_rules, n_threads, convert_name, &mem);
         }
     }

@@ -11,5 +11,6 @@ bool is_first_stage_model_name(const std::string& name);
 
 std::string convert_tensor_name(std::string name, SDVersion version);
 std::string convert_relayvsr_tensor_name(std::string name);
+bool has_swapped_halves(const std::string& source_name, const std::string& name);
 
 #endif  // __NAME_CONVERSTION_H__
