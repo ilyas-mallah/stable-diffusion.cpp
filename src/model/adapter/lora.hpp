@@ -123,6 +123,18 @@ struct LoraModel : public GGMLRunner {
                 LOG_ERROR("invalid LoRA alpha metadata '%s' in '%s'", alpha->second.c_str(), file_path.c_str());
                 return false;
             }
+        }
+        const auto adapter_metadata = metadata.find("lora_adapter_metadata");
+        if (adapter_metadata != metadata.end() && metadata_alpha < 0.f && !baked_scale) {
+            // Diffusers stores the PEFT config as JSON, with the component in front of each key.
+            const auto config     = nlohmann::json::parse(adapter_metadata->second, nullptr, false);
+            const auto peft_alpha = config.find("transformer.lora_alpha");
+            const auto use_rslora = config.find("transformer.use_rslora");
+            if (peft_alpha != config.end() && peft_alpha->is_number() && (use_rslora == config.end() || *use_rslora != true)) {
+                metadata_alpha = peft_alpha->get<float>();
+            }
+        }
+        if (metadata_alpha >= 0.f) {
             LOG_VERBOSE("LoRA '%s' uses metadata alpha %.6g when tensor alpha/scale is absent", file_path.c_str(), metadata_alpha);
         }
         if (sd_version_is_minimax_h3(source_version)) {
